@@ -1,0 +1,482 @@
+basePath: /
+definitions:
+  domain.LoginLog:
+    properties:
+      createdAt:
+        type: string
+      failureReason:
+        type: string
+      id:
+        type: string
+      ipaddress:
+        description: Fits IPv6 addresses too
+        type: string
+      status:
+        description: SUCCESS, FAILED
+        type: string
+      userAgent:
+        type: string
+      userID:
+        type: string
+    type: object
+  http.loginReq:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  http.mfaEnableReq:
+    properties:
+      code:
+        type: string
+    type: object
+  http.mfaVerifyReq:
+    properties:
+      code:
+        type: string
+      pre_auth_token:
+        type: string
+    type: object
+  http.otpRequestReq:
+    properties:
+      email:
+        type: string
+    type: object
+  http.otpVerifyReq:
+    properties:
+      code:
+        type: string
+      email:
+        type: string
+    type: object
+  http.registerReq:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@swagger.io
+    name: API Support
+    url: http://www.swagger.io/support
+  description: API Server for Secure Auth Service (JWT, MFA, OTP, Rate Limiting, Audit
+    Logs).
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: Secure Auth Service API
+  version: "1.0"
+paths:
+  /api/auth/audit:
+    get:
+      description: Retrieve the list of login/audit logs for the logged-in user.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Audit logs list
+          schema:
+            items:
+              $ref: '#/definitions/domain.LoginLog'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Get audit logs
+      tags:
+      - Profile
+  /api/auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Log in a user with email and password. Returns access/refresh tokens
+        in HttpOnly cookies.
+      parameters:
+      - description: Login Credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/http.loginReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Login successful (sets HttpOnly cookies) or MFA pre-auth token
+            required
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Log in a user
+      tags:
+      - Auth
+  /api/auth/logout:
+    post:
+      description: Log out user by clearing the access/refresh token cookies and blacklisting
+        the refresh token.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Logout successful
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Log out user
+      tags:
+      - Auth
+  /api/auth/mfa/disable:
+    post:
+      consumes:
+      - application/json
+      description: Disable MFA for the logged-in user by verifying a 6-digit TOTP
+        code.
+      parameters:
+      - description: MFA Disable Details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/http.mfaEnableReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: MFA disabled successfully
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Disable MFA
+      tags:
+      - MFA
+  /api/auth/mfa/enable:
+    post:
+      consumes:
+      - application/json
+      description: Enable MFA for the logged-in user by verifying a 6-digit TOTP code.
+      parameters:
+      - description: MFA Enable Details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/http.mfaEnableReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: MFA enabled successfully
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Enable MFA
+      tags:
+      - MFA
+  /api/auth/mfa/setup:
+    post:
+      description: Initialize Multi-Factor Authentication for the logged-in user.
+        Returns MFA secret and otpauth URL.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: MFA Setup successful
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Set up MFA
+      tags:
+      - MFA
+  /api/auth/mfa/verify:
+    post:
+      consumes:
+      - application/json
+      description: Verify the 6-digit MFA code using a pre-authentication token. Returns
+        access/refresh tokens in HttpOnly cookies.
+      parameters:
+      - description: MFA Verification Details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/http.mfaVerifyReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: MFA verification successful
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Verify MFA code
+      tags:
+      - Auth
+  /api/auth/otp/request:
+    post:
+      consumes:
+      - application/json
+      description: Request an OTP token to be sent to user's email and SMS.
+      parameters:
+      - description: OTP Request Details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/http.otpRequestReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OTP request successful
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Request one-time password (OTP)
+      tags:
+      - Auth
+  /api/auth/otp/verify:
+    post:
+      consumes:
+      - application/json
+      description: Verify the OTP code sent via email/SMS. Returns access/refresh
+        tokens in HttpOnly cookies.
+      parameters:
+      - description: OTP Verification Details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/http.otpVerifyReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OTP verification successful
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Verify OTP code
+      tags:
+      - Auth
+  /api/auth/profile:
+    get:
+      description: Retrieve the profile of the logged-in user.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User profile details
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: Get user profile
+      tags:
+      - Profile
+  /api/auth/refresh:
+    post:
+      description: Refresh expired access token using the refresh token. Checks HttpOnly
+        cookie or X-Refresh-Token header.
+      parameters:
+      - description: Refresh Token (Fallback)
+        in: header
+        name: X-Refresh-Token
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Token refresh successful
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Refresh access token
+      tags:
+      - Auth
+  /api/auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Register a new user account with email and password.
+      parameters:
+      - description: Registration Credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/http.registerReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Registration successful
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Register a new user
+      tags:
+      - Auth
+  /api/auth/verify:
+    get:
+      description: Verify a user account using a token sent via email.
+      parameters:
+      - description: Verification Token
+        in: query
+        name: token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Account verified successfully
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Verify user account
+      tags:
+      - Auth
+securityDefinitions:
+  ApiKeyAuth:
+    description: Type "Bearer <your_jwt_token>" to authenticate.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

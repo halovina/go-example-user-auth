@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Auth - Portal</title>
+    <!-- Modern Google Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom stylesheet -->
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="background-decor">
+        <div class="circle circle-1"></div>
+        <div class="circle circle-2"></div>
+        <div class="circle circle-3"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Toast Notification system -->
+        <div id="toast" class="toast hidden"></div>
+
+        <!-- AUTHENTICATION CARD -->
+        <main id="auth-card" class="glass-card active">
+            <header class="auth-header">
+                <div class="logo">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>Secure<strong>Gate</strong></span>
+                </div>
+                <h1 id="auth-title">Welcome Back</h1>
+                <p id="auth-subtitle">Please enter your credentials to login</p>
+            </header>
+
+            <!-- Navigation Tabs -->
+            <nav id="auth-tabs" class="tab-navigation">
+                <button id="tab-login" class="tab-btn active" onclick="switchTab('login')">
+                    <i class="fa-solid fa-right-to-bracket"></i> Login
+                </button>
+                <button id="tab-signup" class="tab-btn" onclick="switchTab('signup')">
+                    <i class="fa-solid fa-user-plus"></i> Sign Up
+                </button>
+                <button id="tab-otp" class="tab-btn" onclick="switchTab('otp')">
+                    <i class="fa-solid fa-key"></i> OTP Login
+                </button>
+            </nav>
+
+            <!-- LOGIN FORM -->
+            <form id="form-login" class="auth-form active" onsubmit="handleLogin(event)">
+                <div class="input-group">
+                    <label for="login-email"><i class="fa-regular fa-envelope"></i> Email Address</label>
+                    <input type="email" id="login-email" placeholder="name@domain.com" required>
+                </div>
+                <div class="input-group">
+                    <label for="login-password"><i class="fa-solid fa-lock"></i> Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="login-password" placeholder="••••••••" required>
+                        <button type="button" class="toggle-password" onclick="togglePasswordVisibility('login-password')">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="submit-btn">
+                    <span>Log In</span> <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
+
+            <!-- SIGN UP FORM -->
+            <form id="form-signup" class="auth-form" onsubmit="handleSignup(event)">
+                <div class="input-group">
+                    <label for="signup-email"><i class="fa-regular fa-envelope"></i> Email Address</label>
+                    <input type="email" id="signup-email" placeholder="name@domain.com" required>
+                </div>
+                <div class="input-group">
+                    <label for="signup-password"><i class="fa-solid fa-lock"></i> Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="signup-password" placeholder="••••••••" oninput="checkPasswordStrength(this.value)" required>
+                        <button type="button" class="toggle-password" onclick="togglePasswordVisibility('signup-password')">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                    <!-- Password strength indicator -->
+                    <div class="strength-bar-wrapper">
+                        <div id="strength-bar" class="strength-bar"></div>
+                    </div>
+                    <span id="strength-text" class="strength-text">Password requires upper, lower, number, symbol</span>
+                </div>
+                <button type="submit" class="submit-btn">
+                    <span>Create Account</span> <i class="fa-solid fa-user-plus"></i>
+                </button>
+            </form>
+
+            <!-- OTP REQUEST FORM -->
+            <form id="form-otp-request" class="auth-form" onsubmit="handleOTPRequest(event)">
+                <p class="form-desc">Enter your email. We'll send a 6-digit verification code to your registered email and mock SMS.</p>
+                <div class="input-group">
+                    <label for="otp-email"><i class="fa-regular fa-envelope"></i> Email Address</label>
+                    <input type="email" id="otp-email" placeholder="name@domain.com" required>
+                </div>
+                <button type="submit" class="submit-btn">
+                    <span>Request OTP</span> <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </form>
+
+            <!-- OTP VERIFY FORM (Hidden initially) -->
+            <form id="form-otp-verify" class="auth-form" onsubmit="handleOTPVerify(event)">
+                <p class="form-desc">We sent a 6-digit code. Please enter it below to confirm your identity.</p>
+                <div class="input-group">
+                    <label for="otp-code"><i class="fa-solid fa-key"></i> OTP Code</label>
+                    <input type="text" id="otp-code" placeholder="123456" maxlength="6" pattern="[0-9]{6}" required>
+                </div>
+                <button type="submit" class="submit-btn">
+                    <span>Verify Code</span> <i class="fa-solid fa-check"></i>
+                </button>
+                <button type="button" class="back-btn" onclick="cancelOTPFlow()">
+                    <i class="fa-solid fa-arrow-left"></i> Back to options
+                </button>
+            </form>
+
+            <!-- MFA VERIFY FORM (Hidden initially) -->
+            <form id="form-mfa-verify" class="auth-form" onsubmit="handleMFAVerify(event)">
+                <div class="mfa-icon"><i class="fa-solid fa-mobile-screen-button"></i></div>
+                <h2>MFA Code Required</h2>
+                <p class="form-desc">Enter the 6-digit code generated by your Google Authenticator app.</p>
+                <div class="input-group">
+                    <input type="text" id="mfa-code" class="mfa-input" placeholder="000000" maxlength="6" pattern="[0-9]{6}" required autofocus>
+                </div>
+                <button type="submit" class="submit-btn">
+                    <span>Verify Code</span> <i class="fa-solid fa-unlock"></i>
+                </button>
+                <button type="button" class="back-btn" onclick="cancelMFAFlow()">
+                    <i class="fa-solid fa-arrow-left"></i> Cancel Login
+                </button>
+            </form>
+        </main>
+
+        <!-- DASHBOARD (Hidden initially) -->
+        <main id="dashboard" class="glass-card full-width">
+            <header class="dashboard-header">
+                <div class="logo">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>Secure<strong>Gate</strong></span>
+                </div>
+                <div class="user-info">
+                    <span id="user-display-email">user@domain.com</span>
+                    <button class="logout-btn" onclick="handleLogout()">
+                        <i class="fa-solid fa-right-from-bracket"></i> Logout
+                    </button>
+                </div>
+            </header>
+
+            <section class="dashboard-grid">
+                <!-- Profile & Security controls -->
+                <div class="db-panel profile-panel">
+                    <h2>Security Profile</h2>
+                    
+                    <div class="profile-details">
+                        <div class="detail-row">
+                            <span class="label">Account Status</span>
+                            <span class="value badge active">ACTIVE</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="label">MFA Status</span>
+                            <span id="mfa-status-badge" class="value badge disabled">DISABLED</span>
+                        </div>
+                    </div>
+
+                    <hr class="divider">
+
+                    <h3>Multi-Factor Authentication</h3>
+                    <p class="panel-desc">Secure your account by requiring a Google Authenticator code when logging in.</p>
+                    
+                    <div id="mfa-action-container">
+                        <button id="btn-setup-mfa" class="action-btn" onclick="startMFASetup()">
+                            <i class="fa-solid fa-qrcode"></i> Configure Google Authenticator
+                        </button>
+                        <button id="btn-disable-mfa" class="action-btn danger hidden" onclick="disableMFA()">
+                            <i class="fa-solid fa-trash-can"></i> Disable Authenticator
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Audit Logs / Activity -->
+                <div class="db-panel logs-panel">
+                    <h2>Recent Login History</h2>
+                    <p class="panel-desc">Review your active device sessions and failed authentication attempts.</p>
+                    
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>IP Address</th>
+                                    <th>Device / Browser</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="audit-log-body">
+                                <tr>
+                                    <td colspan="4" class="no-logs">Loading login history...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- MFA CONFIGURATION MODAL -->
+        <div id="mfa-setup-modal" class="modal-overlay hidden">
+            <div class="modal-content glass-card">
+                <h2>Configure Authenticator</h2>
+                <p>1. Scan this QR Code using Google Authenticator, Duo, or any TOTP client.</p>
+                
+                <div class="qr-container">
+                    <img id="mfa-qr-image" src="" alt="MFA QR Code">
+                </div>
+
+                <div class="secret-text-box">
+                    <span class="label">Secret Key:</span>
+                    <strong id="mfa-secret-text">Loading...</strong>
+                </div>
+
+                <p>2. Enter the 6-digit confirmation code below to complete setup:</p>
+                <form onsubmit="confirmMFASetup(event)">
+                    <div class="input-group">
+                        <input type="text" id="mfa-confirm-code" class="mfa-input" placeholder="000 000" maxlength="6" required>
+                    </div>
+                    <div class="modal-buttons">
+                        <button type="submit" class="submit-btn">Enable MFA</button>
+                        <button type="button" class="back-btn" onclick="closeMFAModal()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Script assets -->
+    <script src="/js/app.js"></script>
+</body>
+</html>
